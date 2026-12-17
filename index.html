@@ -1,0 +1,198 @@
+<!DOCTYPE html>
+<html lang="uk" data-theme="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="theme-color" content="#0d1117" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <title>Focus Grid — Ключові завдання</title>
+  <link rel="manifest" href="./manifest.json" />
+  <link rel="icon" type="image/svg+xml" href="./icon.svg" />
+  <link rel="stylesheet" href="./styles.css" />
+</head>
+<body>
+  <div class="app-shell">
+    <header class="topbar">
+      <div class="brand">
+        <span class="brand-dot" aria-hidden="true"></span>
+        <h1>Focus Grid</h1>
+      </div>
+
+      <div class="topbar-actions">
+        <label class="limit-control" title="Максимальна кількість завдань на день">
+          <span>Ліміт:</span>
+          <select id="daily-limit-select" aria-label="Денний ліміт завдань">
+            <option value="1">1</option>
+            <option value="2">2</option>
+            <option value="3">3</option>
+            <option value="4">4</option>
+            <option value="5" selected>5</option>
+            <option value="6">6</option>
+            <option value="7">7</option>
+          </select>
+        </label>
+
+        <button id="open-export-btn" class="btn btn-ghost" type="button" title="Зашифрований експорт">
+          Експорт
+        </button>
+        <button id="open-import-btn" class="btn btn-ghost" type="button" title="Відновлення з файлу">
+          Імпорт
+        </button>
+        <button id="theme-toggle" class="btn btn-icon" type="button" aria-label="Змінити тему" title="Змінити тему">
+          ◐
+        </button>
+      </div>
+    </header>
+
+    <main class="layout">
+      <!-- Панель завдань -->
+      <section class="card tasks-card" aria-labelledby="selected-date-title">
+        <div class="card-header">
+          <div class="date-heading">
+            <h2 id="selected-date-title">Сьогодні</h2>
+            <button id="today-btn" class="btn btn-small btn-ghost hidden" type="button">
+              До сьогодні
+            </button>
+          </div>
+          <span id="task-counter" class="counter-pill">0 / 5</span>
+        </div>
+
+        <div id="carryover-banner" class="carryover-banner hidden">
+          <span id="carryover-text"></span>
+          <button id="carryover-btn" class="btn btn-small" type="button">Перенести</button>
+        </div>
+
+        <form id="task-form" class="task-form" autocomplete="off">
+          <select id="priority-select" class="priority-select" aria-label="Пріоритет">
+            <option value="1">P1 · Критично</option>
+            <option value="2" selected>P2 · Важливо</option>
+            <option value="3">P3 · Поточне</option>
+          </select>
+          <input
+            id="task-input"
+            type="text"
+            maxlength="140"
+            placeholder="Головне завдання на день..."
+            required
+          />
+          <button id="add-task-btn" class="btn btn-primary" type="submit">Додати</button>
+        </form>
+
+        <p id="limit-notice" class="limit-notice hidden">
+          Досягнуто денний ліміт завдань. Сфокусуйтеся на доданому.
+        </p>
+
+        <ul id="task-list" class="task-list"></ul>
+
+        <div id="empty-state" class="empty-state">
+          <p>Список порожній.</p>
+          <span>Оберіть 1–5 найважливіших справ, які справді мають значення сьогодні.</span>
+        </div>
+      </section>
+
+      <!-- Сітка активності за місяць -->
+      <section class="card heatmap-card" aria-labelledby="month-label">
+        <div class="card-header">
+          <h2 id="month-label">Місяць</h2>
+          <div class="month-nav">
+            <button id="prev-month-btn" class="btn btn-icon" type="button" aria-label="Попередній місяць">
+              ‹
+            </button>
+            <button id="next-month-btn" class="btn btn-icon" type="button" aria-label="Наступний місяць">
+              ›
+            </button>
+          </div>
+        </div>
+
+        <div class="weekdays" aria-hidden="true">
+          <span>Пн</span>
+          <span>Вт</span>
+          <span>Ср</span>
+          <span>Чт</span>
+          <span>Пт</span>
+          <span>Сб</span>
+          <span>Нд</span>
+        </div>
+
+        <div id="heatmap-grid" class="heatmap-grid" role="grid" aria-label="Календар активності"></div>
+
+        <div class="heatmap-footer">
+          <div id="month-stats" class="month-stats"></div>
+          <div class="legend" aria-label="Інтенсивність виконання">
+            <span>Менше</span>
+            <i class="cell level-0" title="0 виконаних"></i>
+            <i class="cell level-1" title="1 виконане"></i>
+            <i class="cell level-2" title="2 виконаних"></i>
+            <i class="cell level-3" title="3–4 виконаних"></i>
+            <i class="cell level-4" title="5+ виконаних"></i>
+            <span>Більше</span>
+          </div>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <!-- Модальне вікно: Експорт -->
+  <div id="export-modal" class="modal hidden" role="dialog" aria-modal="true" aria-labelledby="export-title">
+    <div class="modal-backdrop" data-close="export-modal"></div>
+    <div class="modal-box">
+      <div class="modal-header">
+        <h3 id="export-title">Зашифрований експорт</h3>
+        <button id="close-export-modal" class="btn btn-icon" type="button" aria-label="Закрити">×</button>
+      </div>
+      <p class="modal-desc">
+        Дані будуть зашифровані локально за стандартом AES-256-GCM. Без пароля розшифрувати файл неможливо.
+      </p>
+      <form id="export-form" class="modal-form">
+        <label>
+          Пароль шифрування
+          <input id="export-password" type="password" minlength="4" required placeholder="Мінімум 4 символи" />
+        </label>
+        <label>
+          Підтвердіть пароль
+          <input id="export-password-confirm" type="password" minlength="4" required placeholder="Повторіть пароль" />
+        </label>
+        <p id="export-error" class="form-error hidden"></p>
+        <div class="modal-actions">
+          <button type="button" class="btn btn-ghost" data-close="export-modal">Скасувати</button>
+          <button type="submit" class="btn btn-primary">Зберегти файл</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Модальне вікно: Імпорт -->
+  <div id="import-modal" class="modal hidden" role="dialog" aria-modal="true" aria-labelledby="import-title">
+    <div class="modal-backdrop" data-close="import-modal"></div>
+    <div class="modal-box">
+      <div class="modal-header">
+        <h3 id="import-title">Імпорт резервної копії</h3>
+        <button id="close-import-modal" class="btn btn-icon" type="button" aria-label="Закрити">×</button>
+      </div>
+      <div class="warning-box">
+        Увага: імпорт <strong>повністю замінить</strong> усі поточні завдання та налаштування на цьому пристрої.
+      </div>
+      <form id="import-form" class="modal-form">
+        <label>
+          Файл бекапу (.enc.json)
+          <input id="import-file" type="file" accept=".json,.enc" required />
+        </label>
+        <label>
+          Пароль від файлу
+          <input id="import-password" type="password" required placeholder="Введіть пароль" />
+        </label>
+        <p id="import-error" class="form-error hidden"></p>
+        <div class="modal-actions">
+          <button type="button" class="btn btn-ghost" data-close="import-modal">Скасувати</button>
+          <button type="submit" class="btn btn-danger">Замінити дані</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <div id="toast" class="toast hidden" role="status" aria-live="polite"></div>
+
+  <script src="./app.js"></script>
+</body>
+</html>
